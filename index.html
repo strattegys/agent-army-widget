@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Army - Build Your AI Infrastructure</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Space+Mono:wght@400;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: transparent;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Outfit', sans-serif;
+  }
+
+  .widget {
+    --cyan: #00d4ff;
+    --orange: #ff6b35;
+    --navy: #0a0e1a;
+    --navy-light: #111827;
+    position: relative;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    border-radius: 20px;
+    overflow: hidden;
+    background:
+      radial-gradient(900px 500px at 50% -10%, rgba(0,212,255,0.10), transparent 60%),
+      radial-gradient(600px 400px at 80% 90%, rgba(255,107,53,0.07), transparent 55%),
+      linear-gradient(180deg, #080c16 0%, var(--navy) 50%, #080c16 100%);
+    border: 1px solid rgba(0,212,255,0.18);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04);
+    color: #e2e8f0;
+    padding: 0;
+  }
+
+  /* Grid background */
+  .grid-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, black 30%, transparent 100%);
+    opacity: 0.4;
+  }
+
+  .content {
+    position: relative;
+    z-index: 1;
+    padding: 2rem 1.8rem 1.6rem;
+    text-align: center;
+  }
+
+  .eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 1rem;
+    opacity: 0.9;
+  }
+
+  h2 {
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.5rem;
+  }
+  h2 .highlight { color: var(--cyan); }
+
+  .subtitle {
+    font-size: 0.88rem;
+    color: rgba(226,232,240,0.7);
+    margin-bottom: 1.8rem;
+    line-height: 1.5;
+  }
+
+  /* ── Agent builder ── */
+  .agent-builder {
+    margin-bottom: 1.6rem;
+  }
+  .builder-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: rgba(0,212,255,0.6);
+    margin-bottom: 0.8rem;
+  }
+
+  .slots {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    min-height: 56px;
+    margin-bottom: 0.8rem;
+  }
+
+  .agent-slot {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    border: 1.5px dashed rgba(0,212,255,0.22);
+    background: rgba(0,212,255,0.03);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    cursor: default;
+    position: relative;
+    opacity: 0.4;
+  }
+  .agent-slot.filled {
+    border: 1.5px solid rgba(0,212,255,0.35);
+    background: rgba(0,212,255,0.08);
+    opacity: 1;
+    animation: slotPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 0 20px rgba(0,212,255,0.12);
+  }
+  @keyframes slotPop {
+    0% { transform: scale(0.5) rotate(-10deg); opacity: 0; }
+    60% { transform: scale(1.15) rotate(3deg); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .agent-slot .pulse {
+    position: absolute;
+    inset: -3px;
+    border-radius: 14px;
+    border: 1px solid var(--cyan);
+    opacity: 0;
+    animation: slotPulse 2s ease-out infinite;
+  }
+  .agent-slot.filled .pulse { opacity: 1; }
+  @keyframes slotPulse {
+    0% { opacity: 0.4; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.25); }
+  }
+
+  /* ── Picker ── */
+  .picker {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .pick-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0.45rem 0.75rem;
+    border-radius: 10px;
+    border: 1px solid rgba(0,212,255,0.15);
+    background: rgba(17,24,39,0.7);
+    color: rgba(226,232,240,0.8);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(8px);
+    user-select: none;
+  }
+  .pick-btn:hover {
+    border-color: rgba(0,212,255,0.4);
+    background: rgba(0,212,255,0.08);
+    transform: translateY(-1px);
+    color: #e2e8f0;
+  }
+  .pick-btn.used {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+  .pick-btn .icon { font-size: 1rem; }
+
+  .cost-line {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    color: rgba(0,212,255,0.7);
+    min-height: 1.2em;
+    transition: all 0.3s ease;
+  }
+  .cost-line .cost-val {
+    color: var(--cyan);
+    font-weight: 700;
+    font-size: 0.82rem;
+  }
+
+  /* ── Stats row ── */
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1px;
+    background: rgba(0,212,255,0.08);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 1.6rem;
+  }
+  .stat {
+    background: rgba(8,12,22,0.75);
+    padding: 0.9rem 0.6rem;
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(1rem, 3vw, 1.3rem);
+    font-weight: 700;
+    color: var(--cyan);
+    margin-bottom: 0.2rem;
+  }
+  .stat-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(148,163,184,0.8);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ── CTA ── */
+  .cta-area { margin-bottom: 0.5rem; }
+
+  .cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0.8rem 1.8rem;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, var(--cyan), #0891b2);
+    color: #0a0e1a;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.25s ease;
+    box-shadow: 0 8px 30px rgba(0,212,255,0.25), inset 0 1px 0 rgba(255,255,255,0.2);
+    letter-spacing: 0.01em;
+  }
+  .cta-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(0,212,255,0.35), inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+  .cta-btn .arrow { transition: transform 0.2s ease; }
+  .cta-btn:hover .arrow { transform: translateX(3px); }
+
+  .price-tag {
+    margin-top: 0.7rem;
+    font-size: 0.75rem;
+    color: rgba(226,232,240,0.5);
+  }
+  .price-tag .old { text-decoration: line-through; opacity: 0.5; }
+  .price-tag .now { color: var(--orange); font-weight: 700; font-size: 0.85rem; }
+
+  .footer-note {
+    margin-top: 1.2rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.56rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: rgba(0,212,255,0.35);
+  }
+
+  /* ── Reset btn ── */
+  .reset-btn {
+    margin-top: 0.6rem;
+    background: none;
+    border: 1px solid rgba(255,107,53,0.25);
+    color: rgba(255,107,53,0.7);
+    padding: 0.35rem 0.8rem;
+    border-radius: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: none;
+    transition: all 0.2s ease;
+  }
+  .reset-btn:hover {
+    border-color: rgba(255,107,53,0.5);
+    color: var(--orange);
+  }
+  .reset-btn.show { display: inline-block; }
+
+  /* ── Connection lines canvas ── */
+  .connections-svg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="widget" id="agent-widget">
+  <div class="grid-bg"></div>
+  <svg class="connections-svg" id="conn-svg"></svg>
+  <div class="content">
+    <div class="eyebrow">⚡ Interactive Demo</div>
+    <h2>Build Your <span class="highlight">Agent Army</span></h2>
+    <p class="subtitle">Pick agents below and watch your autonomous AI workforce grow.<br>All on your own infrastructure. No vendor lock-in.</p>
+
+    <div class="agent-builder">
+      <div class="builder-label">Your Agent Slots</div>
+      <div class="slots" id="agent-slots"></div>
+      <div class="picker" id="agent-picker"></div>
+      <div class="cost-line" id="cost-line">Pick agents to deploy →</div>
+      <button class="reset-btn" id="reset-btn" type="button">↺ Clear &amp; Restart</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-val" id="stat-agents">0</div>
+        <div class="stat-label">Agents</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="stat-cost">$0</div>
+        <div class="stat-label">/ Month</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="stat-loc">4K</div>
+        <div class="stat-label">Lines of Code</div>
+      </div>
+    </div>
+
+    <div class="cta-area">
+      <a class="cta-btn" href="https://agent-army.b2bcontentartist.com/" target="_blank" rel="noopener">
+        Book Your Setup Call <span class="arrow">→</span>
+      </a>
+      <div class="price-tag">
+        Launch price: <span class="old">$1,000</span> <span class="now">$475</span>
+      </div>
+    </div>
+
+    <div class="footer-note">You build it · You own it · You control it</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var AGENTS = [
+    { name: 'Content Writer', icon: '✍️', cost: 4 },
+    { name: 'SEO Optimizer', icon: '🔍', cost: 3 },
+    { name: 'Email Marketer', icon: '📧', cost: 5 },
+    { name: 'Social Poster', icon: '📱', cost: 3 },
+    { name: 'Data Analyst', icon: '📊', cost: 6 },
+    { name: 'Lead Scorer', icon: '🎯', cost: 4 },
+    { name: 'Chat Support', icon: '💬', cost: 5 },
+    { name: 'Report Builder', icon: '📋', cost: 4 }
+  ];
+
+  var MAX_SLOTS = 6;
+  var deployed = [];
+
+  var slotsEl = document.getElementById('agent-slots');
+  var pickerEl = document.getElementById('agent-picker');
+  var costLineEl = document.getElementById('cost-line');
+  var resetBtn = document.getElementById('reset-btn');
+  var statAgents = document.getElementById('stat-agents');
+  var statCost = document.getElementById('stat-cost');
+
+  function renderSlots() {
+    slotsEl.innerHTML = '';
+    for (var i = 0; i < MAX_SLOTS; i++) {
+      var slot = document.createElement('div');
+      slot.className = 'agent-slot' + (deployed[i] ? ' filled' : '');
+      if (deployed[i]) {
+        slot.textContent = deployed[i].icon;
+        slot.title = deployed[i].name;
+        var pulse = document.createElement('div');
+        pulse.className = 'pulse';
+        pulse.style.animationDelay = (i * 0.3) + 's';
+        slot.appendChild(pulse);
+      }
+      slotsEl.appendChild(slot);
+    }
+  }
+
+  function renderPicker() {
+    pickerEl.innerHTML = '';
+    AGENTS.forEach(function(agent) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pick-btn';
+      var used = deployed.some(function(d) { return d.name === agent.name; });
+      if (used || deployed.length >= MAX_SLOTS) btn.className += ' used';
+
+      btn.innerHTML = '<span class="icon">' + agent.icon + '</span>' + agent.name;
+      btn.addEventListener('click', function() {
+        if (used || deployed.length >= MAX_SLOTS) return;
+        deployed.push(agent);
+        update();
+      });
+      pickerEl.appendChild(btn);
+    });
+  }
+
+  function update() {
+    renderSlots();
+    renderPicker();
+
+    var total = 0;
+    deployed.forEach(function(a) { total += a.cost; });
+    var count = deployed.length;
+
+    statAgents.textContent = String(count);
+    statCost.textContent = count === 0 ? '$0' : '~$' + total;
+
+    if (count === 0) {
+      costLineEl.innerHTML = 'Pick agents to deploy →';
+    } else if (count < MAX_SLOTS) {
+      costLineEl.innerHTML = '<span class="cost-val">' + count + ' agent' + (count > 1 ? 's' : '') + '</span> deployed · ~<span class="cost-val">$' + total + '/mo</span> to run';
+    } else {
+      costLineEl.innerHTML = '🎉 Army complete! <span class="cost-val">$' + total + '/mo</span> — less than one SaaS tool';
+    }
+
+    resetBtn.className = count > 0 ? 'reset-btn show' : 'reset-btn';
+  }
+
+  resetBtn.addEventListener('click', function() {
+    deployed = [];
+    update();
+  });
+
+  // Initialize
+  update();
+
+  // Auto-demo: fill one after 1.5s if user hasn't interacted
+  var autoTimer = setTimeout(function() {
+    if (deployed.length === 0) {
+      deployed.push(AGENTS[0]);
+      update();
+    }
+  }, 1500);
+
+  pickerEl.addEventListener('click', function() {
+    clearTimeout(autoTimer);
+  }, { once: true });
+})();
+</script>
+
+</body>
+</html>
